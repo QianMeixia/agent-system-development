@@ -1,37 +1,64 @@
 # Agent System Development
 
-**English** · [简体中文](README.zh-CN.md) · [Install](#install) · [Watch 11 cases](#watch) · [Guides](#guides)
+**English** · [简体中文](README.zh-CN.md) · [Try it](#try-it) · [Install](#install) · [Watch 11 cases](#watch) · [Guides](#guides)
 
-**Your agent says “done.” Your user got nothing. Where did the result go?**
+## A Codex skill built for designing complex agent systems
 
-Give Codex a failed run. This skill helps you find the first step that went wrong, pick a test that rules out a competing explanation, and turn the fix into a regression test.
+Before you add another agent, ask two questions. **Which steps can skip the model entirely? What does the next agent actually need to read?**
 
-## Try a case before you install
+- **Give deterministic work to code.** Parse records, deduplicate by ID, count and write files without a model call. Ask an agent to judge whether two differently worded reports describe the same problem.
+- **Pass only a summary and reading instructions between agents.** Keep raw data, full analyses and evidence in files. Point the next agent to the few records that could change its decision.
 
-One project reported a missing plan **28 times**. Would you change the prompt, retry the submission, or check the reader? Here’s a simplified trace you can try in Codex. No project files needed.
+## Try it
+
+You have 10,000 customer reports and room for three fixes in the next release. Three agents keep reading the same reports and copying the same counts. How many agents do you actually need?
+
+Paste this into Codex with GitHub access. No installation or dataset required.
 
 ```text
 Read https://github.com/QianMeixia/agent-system-development/blob/main/agent-system-development/SKILL.md
-Apply its diagnostic method in English. Use only this sample. Don't edit files.
-submit(plan=P7, attachments omitted) → accepted
-lookup(plan=P7) → no_plan
-Attachments are optional. What do we know for sure?
-Give me one check that separates an indexing bug from a lookup bug.
-What should I test after the fix?
+Use the skill to redesign this multi-agent system. Reply in English. Don't edit files.
+
+A reads 10,000 reports, deduplicates by ID, counts them and forwards every report to B.
+B groups reports by meaning and sends the full analysis and raw reports to C.
+C recounts everything and chooses three problems to fix in the next release.
+
+Which steps can code handle directly? Where do we still need judgment?
+Keep large outputs in files. Pass only summaries and reading instructions between agents.
+Show the new data flow, one handoff message and how the recipient verifies the evidence.
 ```
 
 <details>
-<summary><strong>Reveal the cause and compare your diagnosis</strong></summary>
+<summary><strong>Compare designs. Do you still need Agent A?</strong></summary>
 
-“Accepted” tells you what the writer reported. It says nothing about what the reader can find. Trace `P7` through storage and the index. If the record exists but its index entry is missing, inspect the indexer. If both exist, check the lookup filters.
+| Owner | Work | Output |
+| --- | --- | --- |
+| Import script | Parse reports, deduplicate by ID and preserve the original text | `feedback.jsonl` |
+| Analysis agent | Group reports by meaning in batches and flag ambiguous cases | `groups.jsonl` with issue IDs, report IDs and reasoning |
+| Aggregation script | Count unique report IDs per issue and index the evidence | `counts.csv` and `evidence/{issue_id}.jsonl` |
+| Decision agent | Weigh severity, frequency and counterexamples to prioritize fixes | `priorities.md` |
 
-**What actually happened** was a mismatch between two rules. The writer accepted plans without attachments. The indexer still required the field. Every retry with the same input hit the same rule.
+The import script covers everything A did. Remove that model call. Here’s the entire message B sends to C.
 
-The fix was to make both paths treat attachments as optional. Verify it through the user-facing lookup with and without attachments. A plan missing a required field should still fail.
+> **Summary** — F17 may conflate duplicate charges with duplicate notifications. Combining them could inflate the number of customers charged twice.  
+> **Next check** — Read R42 and R87 in `evidence/F17.jsonl`. Check whether each report shows a second charge or just a second alert. If you can’t tell, flag the issue for review before ranking it.
+
+These IDs are illustrative. Both agents need access to the same run’s files. If a file is unavailable, identify the missing evidence and leave the claim unverified.
 
 </details>
 
-[**Install the skill**](#install) to run the same investigation against your own code. If Codex cannot open the link, install first and replace the first line with `$agent-system-development`.
+If Codex cannot open the link, [install the skill](#install) and replace the first line with `$agent-system-development`.
+
+## Try it in your repo
+
+```text
+$agent-system-development
+Trace a real multi-agent workflow in this repo. Sketch the current and proposed data flows.
+Find model calls that code can replace and large messages passed repeatedly between agents.
+Cite files and functions. Show a shorter handoff, file paths and when to read each file.
+How would you compare model calls, total cost and quality on the same tasks?
+Reply in English. Don't edit files.
+```
 
 ## Watch
 
@@ -46,23 +73,11 @@ https://github.com/user-attachments/assets/a6c84a5e-85f7-44da-88c9-1a577f901a26
 
 </details>
 
-## Try it in your repo
-
-Open Codex in your project. Attach a redacted trace or start with the code alone.
-
-```text
-$agent-system-development
-Follow one successful tool call in this repo all the way to the user.
-Where could the result first disappear? Cite files and functions.
-Separate confirmed facts from hypotheses. Propose the smallest test
-that could reproduce the failure. Reply in English. Don't edit files.
-```
-
 The skill draws on **148 lessons across nine areas** from one project's development history. Here are three more ways to put them to work.
 
 | When you see this | Ask Codex |
 | --- | --- |
-| You're designing a multi-agent system | Walk through one real task. Which decisions require a model? Which steps can code handle directly? |
+| A tool times out | How can I tell whether the first call took effect before retrying? |
 | All 14 leads delegated work. None followed up. | Which unverified claim could change the final answer? Who had the evidence to check it? |
 | Average input length fell 43.8% | After retries and extra turns, did cost per successful task fall? Did quality hold up? |
 
