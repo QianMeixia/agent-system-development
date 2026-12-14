@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent 系统开发"
+  short_description: "设计与审查 Agent 应用，诊断宿主配置、协作行为、交付与恢复问题"
+  default_prompt: "使用 $agent-system-development，按我的请求设计、实现或诊断 Agent 系统，依据实际输入、执行和交付说明结论及验证范围。"
