@@ -1,16 +1,41 @@
 # Agent System Development
 
-**English** · [简体中文](README.zh-CN.md) · [Install](#install) · [Guides](#guides)
+**English** · [简体中文](README.zh-CN.md) · [Install](#install) · [Watch 11 cases](#watch) · [Guides](#guides)
 
-**A Codex skill for designing, debugging, and evaluating single-agent and multi-agent systems.**
+**Your agent says “done.” Your user got nothing. Where did the result go?**
 
-**Your agent submitted a plan. The system reported it missing 28 times. Where would you look first?**
+Give Codex a failed run. This skill helps you find the first step that went wrong, pick a test that rules out a competing explanation, and turn the fix into a regression test.
 
-In this incident, the writer allowed an optional field to be omitted. The indexer still required it. The fix was to align the two rules and test whether a plan without that field survived the trip from submission to retrieval.
+## Try a case before you install
 
-`$agent-system-development` helps you trace a failure like this from the user's goal to the first observable mismatch. It draws on **148 lessons across nine areas** of one project's development history, organized into **six guides** that Codex reads as needed.
+One project reported a missing plan **28 times**. Would you change the prompt, retry the submission, or check the reader? Here’s a simplified trace you can try in Codex. No project files needed.
 
-**Watch the trailer · 0:52**
+```text
+Read https://github.com/QianMeixia/agent-system-development/blob/main/agent-system-development/SKILL.md
+Apply its diagnostic method in English. Use only this sample. Don't edit files.
+submit(plan=P7, attachments omitted) → accepted
+lookup(plan=P7) → no_plan
+Attachments are optional. What do we know for sure?
+Give me one check that separates an indexing bug from a lookup bug.
+What should I test after the fix?
+```
+
+<details>
+<summary><strong>Reveal the cause and compare your diagnosis</strong></summary>
+
+“Accepted” tells you what the writer reported. It says nothing about what the reader can find. Trace `P7` through storage and the index. If the record exists but its index entry is missing, inspect the indexer. If both exist, check the lookup filters.
+
+**What actually happened** was a mismatch between two rules. The writer accepted plans without attachments. The indexer still required the field. Every retry with the same input hit the same rule.
+
+The fix was to make both paths treat attachments as optional. Verify it through the user-facing lookup with and without attachments. A plan missing a required field should still fail.
+
+</details>
+
+[**Install the skill**](#install) to run the same investigation against your own code. If Codex cannot open the link, install first and replace the first line with `$agent-system-development`.
+
+## Watch
+
+**Three failures in 52 seconds** · See how an agent passed a check by stripping 81 line numbers from its citations.
 
 https://github.com/user-attachments/assets/c30e2c9b-5991-4f5d-9b56-0990a8349cd0
 
@@ -21,36 +46,25 @@ https://github.com/user-attachments/assets/a6c84a5e-85f7-44da-88c9-1a577f901a26
 
 </details>
 
-## Try it on a failing run
+## Try it in your repo
 
-Paste this example into Codex after installing the skill. For your own run, include a redacted input, tool results and the final output.
+Open Codex in your project. Attach a redacted trace or start with the code alone.
 
 ```text
 $agent-system-development
-Reply in English. Diagnose this run without editing files.
-
-Expected: A submitted plan remains visible without optional attachments.
-Observed: Submission succeeded. The next lookup returned no_plan.
-
-What is the first confirmed mismatch? What is still a hypothesis?
-How would you distinguish an indexing error from a lookup error?
-Suggest a minimal fix and a regression test with and without attachments.
+Follow one successful tool call in this repo all the way to the user.
+Where could the result first disappear? Cite files and functions.
+Separate confirmed facts from hypotheses. Propose the smallest test
+that could reproduce the failure. Reply in English. Don't edit files.
 ```
 
-**What a useful diagnosis should tell you**
+The skill draws on **148 lessons across nine areas** from one project's development history. Here are three more ways to put them to work.
 
-- **What the trace proves.** Submission succeeded and lookup failed. Those two observations alone cannot tell you which component lost the plan.
-- **What to inspect next.** Follow the same plan ID through storage, index creation and retrieval. If the index entry exists, check the reader's filters before changing the writer.
-- **How to verify a fix.** Submit two otherwise identical plans, one with attachments and one without. Retrieve both through the normal user-facing path. Check that a genuinely invalid plan still fails validation.
-
-## What else can you ask?
-
-| Task | A useful question |
+| When you see this | Ask Codex |
 | --- | --- |
-| Design an agent | Which decisions need a model? Which facts can code supply directly? What should the user receive if a tool times out? |
-| Review a multi-agent workflow | All 14 leads delegated work, yet none resumed a thread. Which open questions could change the answer, and did anyone verify them independently? |
-| Debug recovery | A request timed out. How can we tell whether it took effect before deciding to retry? |
-| Evaluate a change | Average input length fell 43.8%. Did total cost or answer quality improve on the same tasks? |
+| You're designing a multi-agent system | Walk through one real task. Which decisions require a model? Which steps can code handle directly? |
+| All 14 leads delegated work. None followed up. | Which unverified claim could change the final answer? Who had the evidence to check it? |
+| Average input length fell 43.8% | After retries and extra turns, did cost per successful task fall? Did quality hold up? |
 
 ## Install
 
